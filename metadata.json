@@ -1,0 +1,6 @@
+{
+  "name": "Prompt1.0",
+  "description": "All-in-one AI workspace uniting chat, writing, study tools, translation, prompt engineering, coding help, document Q&A, and image studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
