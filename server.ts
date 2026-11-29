@@ -28,6 +28,20 @@ import {
   type StreamTaskSpec,
 } from './server/aiEngine.ts';
 import {
+  AGENT_TOOL_LIST,
+  MAX_AGENT_STEPS,
+  buildAgentPlan,
+  executeAgentStep,
+  synthesizeAgentRun,
+} from './server/agentEngine.ts';
+import {
+  getMultiDeviceSyncSnapshot,
+  updateMultiDeviceSyncState,
+  upsertApprovalDecision,
+  type SyncedAgentTaskState,
+  type SyncedApprovalItem,
+} from './server/syncStore.ts';
+import {
   checkRateLimit,
   clearDuplicateFingerprint,
   getUsageSnapshot,
@@ -418,6 +432,108 @@ app.post('/api/ai/image', async (req: Request, res: Response) => {
       caption: caption.trim(),
       meta: { model: imageModel, fallbackUsed: false, latencyMs: Date.now() - startedAt },
     });
+  } catch (err) {
+    sendJsonError(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 9. Prompt1.0 Agent Mode (Modular Tool Registry, Planner, Step Executor, Synthesizer)
+// ---------------------------------------------------------------------------
+app.get('/api/agent/tools', (_req: Request, res: Response) => {
+  res.json({
+    maxSteps: MAX_AGENT_STEPS,
+    tools: AGENT_TOOL_LIST.map((t) => ({
+      id: t.id,
+      viewId: t.viewId,
+      category: t.category,
+      targetApp: t.targetApp,
+      name: t.name,
+      description: t.description,
+      capabilities: t.capabilities,
+      alwaysRequiresApproval: Boolean(t.alwaysRequiresApproval),
+    })),
+  });
+});
+
+app.get('/api/agent/sync', (_req: Request, res: Response) => {
+  res.json(getMultiDeviceSyncSnapshot());
+});
+
+app.post('/api/agent/sync', (req: Request, res: Response) => {
+  const body = (req.body ?? {}) as {
+    activeTask?: SyncedAgentTaskState | null;
+    approvals?: SyncedApprovalItem[];
+  };
+  const updated = updateMultiDeviceSyncState(body);
+  res.json(updated);
+});
+
+app.post('/api/agent/approval/:id', (req: Request, res: Response) => {
+  const approvalId = String(req.params.id ?? '');
+  const body = (req.body ?? {}) as Partial<
+    Pick<SyncedApprovalItem, 'status' | 'executionResult' | 'content' | 'recipient' | 'subject'>
+  >;
+  const updated = upsertApprovalDecision(approvalId, body);
+  if (!updated) {
+    return res.status(404).json({ error: 'Approval request not found.' });
+  }
+  return res.json(updated);
+});
+
+app.post('/api/agent/plan', async (req: Request, res: Response) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const goalPreview = typeof body.goal === 'string' ? body.goal.trim().slice(0, 180) : '';
+    const fingerprint = `agent-plan:${String(body.model ?? 'auto')}:${goalPreview}`;
+    if (!checkRateLimit(req, res, fingerprint).allowed) return;
+
+    try {
+      const plan = await buildAgentPlan(body);
+      return res.json(plan);
+    } catch (err) {
+      clearDuplicateFingerprint(req, fingerprint);
+      throw err;
+    }
+  } catch (err) {
+    sendJsonError(res, err);
+  }
+});
+
+app.post('/api/agent/execute-step', async (req: Request, res: Response) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const stepId = typeof body.stepId === 'string' ? body.stepId : 'step';
+    const toolId = typeof body.toolId === 'string' ? body.toolId : 'tool';
+    const fingerprint = `agent-exec:${stepId}:${toolId}:${Date.now().toString().slice(0, -3)}`;
+    if (!checkRateLimit(req, res, fingerprint).allowed) return;
+
+    try {
+      const result = await executeAgentStep(body);
+      return res.json(result);
+    } catch (err) {
+      clearDuplicateFingerprint(req, fingerprint);
+      throw err;
+    }
+  } catch (err) {
+    sendJsonError(res, err);
+  }
+});
+
+app.post('/api/agent/synthesize', async (req: Request, res: Response) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const goalPreview = typeof body.goal === 'string' ? body.goal.trim().slice(0, 140) : '';
+    const fingerprint = `agent-synth:${goalPreview}:${Array.isArray(body.completedSteps) ? body.completedSteps.length : 0}`;
+    if (!checkRateLimit(req, res, fingerprint).allowed) return;
+
+    try {
+      const result = await synthesizeAgentRun(body);
+      return res.json(result);
+    } catch (err) {
+      clearDuplicateFingerprint(req, fingerprint);
+      throw err;
+    }
   } catch (err) {
     sendJsonError(res, err);
   }

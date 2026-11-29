@@ -91,31 +91,31 @@ export function DashboardView({
       <section className="flex flex-col gap-5 border-b border-slate-800/80 pb-7 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-violet-300">
-            Prompt1.0 Unified Workspace
+            Prompt1.0 Unified Workspace & Personal AI Agent
           </p>
           <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
             Welcome back, {settings.displayName || 'Creator'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-400 sm:text-[15px]">
-            Access all Prompt1.0 AI tools and the Nebula Pulse 2D arcade from one workspace—chat, writing, study aids, prompt engineering, translation, code help, document Q&A, and visual prompt design.
+            Orchestrate multi-step workflows with Prompt1.0 Agent Mode or jump directly into specialized tools—AI Chat, Writer, Study Assistant, Prompt Generator, Translator, Coding Assistant, Document Q&A, Image Studio, and Nebula Pulse.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => onNavigate('chat')}
+            onClick={() => onNavigate('agent')}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 whitespace-nowrap shrink-0"
           >
-            <span>Open AI Chat</span>
+            <span>Launch Agent Mode</span>
             <ArrowRight className="h-4 w-4" />
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('writer')}
+            onClick={() => onNavigate('chat')}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-800 bg-[#0F172A] px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-slate-700 hover:bg-slate-800/80 hover:text-white whitespace-nowrap shrink-0"
           >
-            <span>Start Writing</span>
+            <span>Open AI Chat</span>
           </button>
         </div>
       </section>

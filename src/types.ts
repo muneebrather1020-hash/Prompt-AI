@@ -1,5 +1,6 @@
 export type ViewId =
   | 'dashboard'
+  | 'agent'
   | 'chat'
   | 'writer'
   | 'study'
@@ -127,3 +128,158 @@ export interface GeneratedPromptItem {
   whyItWorks: string;
   tips: string;
 }
+
+export type AgentToolId =
+  | 'ai_chat'
+  | 'ai_writer'
+  | 'study_assistant'
+  | 'ai_translator'
+  | 'prompt_generator'
+  | 'coding_assistant'
+  | 'document_assistant'
+  | 'gmail_search_read'
+  | 'gmail_create_draft'
+  | 'gmail_send_email'
+  | 'gmail_organize_email'
+  | 'whatsapp_prepare_message'
+  | 'android_device_action';
+
+export type AgentStepStatus =
+  | 'pending'
+  | 'awaiting_approval'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export interface ApprovalMetadata {
+  targetApp: 'Gmail' | 'WhatsApp' | 'Android Device' | 'Prompt1.0 Workspace';
+  actionType: string;
+  recipient: string;
+  subject?: string;
+  content: string;
+}
+
+export interface AgentStep {
+  id: string;
+  stepNumber: number;
+  title: string;
+  toolId: AgentToolId;
+  toolName: string;
+  viewId: Exclude<ViewId, 'dashboard' | 'settings' | 'image-studio' | 'game'>;
+  category?: 'internal' | 'gmail' | 'whatsapp' | 'android';
+  targetApp?: 'Prompt1.0 Workspace' | 'Gmail' | 'WhatsApp' | 'Android Device';
+  rationale: string;
+  parameters: Record<string, unknown>;
+  requiresApproval: boolean;
+  approvalReason?: string;
+  approvalDetails?: ApprovalMetadata;
+  approved?: boolean;
+  status: AgentStepStatus;
+  outputMarkdown?: string;
+  errorMessage?: string;
+  externalAction?: {
+    type: 'whatsapp_deeplink' | 'android_intent';
+    url: string;
+    label: string;
+    recipient: string;
+  };
+  meta?: ResponseMeta;
+}
+
+export interface ApprovalRequestItem {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  stepId: string;
+  stepNumber: number;
+  toolId: AgentToolId;
+  targetApp: 'Gmail' | 'WhatsApp' | 'Android Device' | 'Prompt1.0 Workspace';
+  actionType: string;
+  recipient: string;
+  subject?: string;
+  content: string;
+  parameters: Record<string, unknown>;
+  status: 'pending' | 'approved' | 'rejected' | 'executed' | 'failed';
+  executionResult?: string;
+  deviceOrigin?: string;
+}
+
+export interface MultiDeviceSyncSnapshot {
+  version: number;
+  updatedAt: number;
+  activeTask: {
+    taskId: string;
+    goal: string;
+    goalSummary: string;
+    decisionExplanation: string;
+    limitations: string[];
+    runStatus:
+      | 'idle'
+      | 'planning'
+      | 'awaiting_approval'
+      | 'running'
+      | 'completed'
+      | 'partial'
+      | 'cancelled'
+      | 'failed';
+    steps: AgentStep[];
+    finalSynthesis: string;
+    updatedAt: number;
+  } | null;
+  approvals: ApprovalRequestItem[];
+  integrations: {
+    gmail: {
+      oauthConfigured: boolean;
+      scopes: string[];
+      mode: string;
+    };
+    whatsapp: {
+      deepLinkAvailable: boolean;
+      businessApiConfigured: boolean;
+      mode: string;
+      note: string;
+    };
+    android: {
+      webIntentsAvailable: boolean;
+      companionConnected: boolean;
+      note: string;
+    };
+  };
+}
+
+export interface AgentMemoryItem {
+  id: string;
+  category: 'preference' | 'profile' | 'goal' | 'constraint';
+  key: string;
+  value: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AgentSuggestedMemory {
+  category: 'preference' | 'profile' | 'goal' | 'constraint';
+  key: string;
+  value: string;
+  reason: string;
+}
+
+export interface AgentActivityLogItem {
+  id: string;
+  timestamp: number;
+  level: 'info' | 'tool' | 'approval' | 'success' | 'warning' | 'error';
+  message: string;
+  toolName?: string;
+}
+
+export interface AgentToolRegistryInfo {
+  id: AgentToolId;
+  viewId: Exclude<ViewId, 'dashboard' | 'settings' | 'image-studio' | 'game'>;
+  category: 'internal' | 'gmail' | 'whatsapp' | 'android';
+  targetApp: 'Prompt1.0 Workspace' | 'Gmail' | 'WhatsApp' | 'Android Device';
+  name: string;
+  description: string;
+  capabilities: string[];
+  alwaysRequiresApproval?: boolean;
+}
+

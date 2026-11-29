@@ -91,6 +91,18 @@ export const GLOBAL_SHORTCUTS: ShortcutDefinition[] = [
     pcKeys: ['Alt', '0'],
   },
   {
+    id: 'nav-agent',
+    label: 'Agent Mode',
+    description: 'Open Prompt1.0 Personal AI Agent Mode',
+    group: 'Tool Switching',
+    code: 'KeyA',
+    alt: true,
+    allowInInput: true,
+    action: { type: 'navigate', view: 'agent' },
+    macKeys: ['⌥', 'A'],
+    pcKeys: ['Alt', 'A'],
+  },
+  {
     id: 'nav-chat',
     label: 'AI Chat',
     description: 'Switch to AI Chat',

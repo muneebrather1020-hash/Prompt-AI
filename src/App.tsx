@@ -34,6 +34,7 @@ import { DocumentView } from './components/views/DocumentView';
 import { ImageStudioView } from './components/views/ImageStudioView';
 import { GameView } from './components/views/GameView';
 import { SettingsView } from './components/views/SettingsView';
+import { AgentModeView } from './components/views/AgentModeView';
 
 const STORAGE_KEYS = {
   settings: 'prompt1_settings_v1',
@@ -741,6 +742,15 @@ export default function App() {
                   activity={activity}
                   onNavigate={handleNavigate}
                   onClearActivity={() => setActivity([])}
+                />
+              )}
+
+              {activeView === 'agent' && (
+                <AgentModeView
+                  settings={settings}
+                  onNavigate={handleNavigate}
+                  onLogActivity={(action, preview) => logActivity('agent', action, preview)}
+                  onUsageChanged={refreshUsage}
                 />
               )}
 

@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Bot,
   Code2,
   FileText,
   Gamepad2,
@@ -23,6 +24,8 @@ export function ToolIcon({
   switch (id) {
     case 'dashboard':
       return <LayoutGrid className={className} />;
+    case 'agent':
+      return <Bot className={className} />;
     case 'chat':
       return <MessageSquare className={className} />;
     case 'writer':

@@ -2,6 +2,16 @@ import type { ToolDefinition, UserSettings } from '../types';
 
 export const TOOLS: ToolDefinition[] = [
   {
+    id: 'agent',
+    name: 'Agent Mode',
+    shortName: 'Agent Mode',
+    category: 'Core',
+    summary: 'Personal AI Agent that plans multi-step workflows, invokes internal tools with Gemini function calling, and remembers approved preferences.',
+    capabilities: ['Multi-step planner', '7-tool orchestration', 'Personal memory'],
+    keywords: ['agent', 'plan', 'autonomous', 'workflow', 'task', 'memory', 'orchestrate', 'automate'],
+    priority: true,
+  },
+  {
     id: 'chat',
     name: 'AI Chat',
     shortName: 'AI Chat',

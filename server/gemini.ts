@@ -293,8 +293,8 @@ function getOrderedTextModels(requested: RequestedModelId): string[] {
 
 export async function withRetry<T>(
   operation: () => Promise<T>,
-  retries = 1,
-  baseDelayMs = 400
+  retries = 2,
+  baseDelayMs = 700
 ): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -304,6 +304,7 @@ export async function withRetry<T>(
       lastError = err;
       const normalized = normalizeGeminiError(err);
       const isRetryable =
+        normalized.status === 429 ||
         normalized.status === 502 ||
         normalized.status === 503 ||
         normalized.status === 504;
@@ -333,25 +334,31 @@ export async function generateTextWithFallback(params: {
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
+    const isLastModel = i === models.length - 1;
+    const retriesForModel = model === FALLBACK_TEXT_MODEL ? 2 : isLastModel ? 1 : 0;
     try {
-      const response = await withRetry(() =>
-        ai.models.generateContent({
-          model,
-          contents: params.contents as never,
-          config: buildModelConfig(model, params.config ?? {}) as never,
-        })
+      const response = await withRetry(
+        () =>
+          ai.models.generateContent({
+            model,
+            contents: params.contents as never,
+            config: buildModelConfig(model, params.config ?? {}) as never,
+          }),
+        retriesForModel,
+        1500
       );
       return {
         response,
         usedModel: model,
-        fallbackUsed: i > 0,
+        fallbackUsed: model !== PRIMARY_TEXT_MODEL,
       };
     } catch (err) {
       lastError = err;
       if (model === PRIMARY_TEXT_MODEL && shouldFallback(err)) {
-        primaryCooldownUntil = Date.now() + 60_000;
+        primaryCooldownUntil = Date.now() + 180_000;
       }
-      if (i < models.length - 1 && shouldFallback(err)) {
+      if (!isLastModel && shouldFallback(err)) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
         continue;
       }
       throw err;

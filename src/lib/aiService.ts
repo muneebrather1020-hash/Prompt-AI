@@ -1,6 +1,12 @@
 import type {
+  AgentMemoryItem,
+  AgentStep,
+  AgentSuggestedMemory,
+  AgentToolId,
+  ApprovalRequestItem,
   GeneratedPromptItem,
   ModelOptionId,
+  MultiDeviceSyncSnapshot,
   PracticeQuestion,
   ResponseMeta,
 } from '../types';
@@ -40,6 +46,36 @@ export interface ImageGenerateResponse {
   imageDataUrl: string;
   caption?: string;
   meta?: ResponseMeta;
+}
+
+export interface AgentPlanApiResponse {
+  goalSummary: string;
+  decisionExplanation: string;
+  limitations: string[];
+  safetyStatus: 'safe' | 'requires_approval' | 'blocked_payment';
+  safetyMessage?: string;
+  steps: Array<Omit<AgentStep, 'status'>>;
+  suggestedMemories: AgentSuggestedMemory[];
+  meta: ResponseMeta;
+}
+
+export interface AgentExecuteStepApiResponse {
+  toolId: AgentToolId;
+  toolName: string;
+  outputMarkdown: string;
+  structuredData?: unknown;
+  externalAction?: {
+    type: 'whatsapp_deeplink' | 'android_intent';
+    url: string;
+    label: string;
+    recipient: string;
+  };
+  meta: ResponseMeta;
+}
+
+export interface AgentSynthesizeApiResponse {
+  summaryMarkdown: string;
+  meta: ResponseMeta;
 }
 
 // Per-tool in-flight lock to prevent accidental double-clicks or rapid repeated submits
@@ -218,4 +254,65 @@ export const aiService = {
       postJson<ImageGenerateResponse>('/api/ai/image', params, signal)
     );
   },
+
+  agentPlan(
+    params: {
+      goal: string;
+      memories: AgentMemoryItem[];
+      conversationHistory: Array<{ goal: string; summary: string }>;
+      model: ModelOptionId;
+    },
+    signal?: AbortSignal
+  ) {
+    return withSingleFlight('agent-plan', () =>
+      postJson<AgentPlanApiResponse>('/api/agent/plan', params, signal)
+    );
+  },
+
+  agentExecuteStep(
+    params: {
+      stepId: string;
+      toolId: AgentToolId;
+      parameters: Record<string, unknown>;
+      previousStepOutput?: string;
+      memories: AgentMemoryItem[];
+      requiresApproval: boolean;
+      approved: boolean;
+      model: ModelOptionId;
+    },
+    signal?: AbortSignal
+  ) {
+    return withSingleFlight('agent-step', () =>
+      postJson<AgentExecuteStepApiResponse>('/api/agent/execute-step', params, signal)
+    );
+  },
+
+  agentSynthesize(
+    params: {
+      goal: string;
+      completedSteps: Array<{ title: string; toolName: string; output: string }>;
+      totalPlannedSteps: number;
+      model: ModelOptionId;
+    },
+    signal?: AbortSignal
+  ) {
+    return withSingleFlight('agent-synth', () =>
+      postJson<AgentSynthesizeApiResponse>('/api/agent/synthesize', params, signal)
+    );
+  },
+
+  async fetchAgentSync(): Promise<MultiDeviceSyncSnapshot> {
+    const res = await fetch('/api/agent/sync');
+    if (!res.ok) throw new Error('Failed to fetch multi-device sync state.');
+    return (await res.json()) as MultiDeviceSyncSnapshot;
+  },
+
+  async pushAgentSync(payload: {
+    activeTask?: MultiDeviceSyncSnapshot['activeTask'];
+    approvals?: ApprovalRequestItem[];
+  }): Promise<MultiDeviceSyncSnapshot> {
+    return postJson<MultiDeviceSyncSnapshot>('/api/agent/sync', payload);
+  },
 };
+
+
